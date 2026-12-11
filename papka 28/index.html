@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AI — Ask anything. Explore everything.</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans, Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Marked.js for clean Markdown parsing -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            surface: {
+              base: '#0e0e10',
+              elevated: '#131314',
+              input: '#1e1f20',
+              hover: '#28292c',
+              border: 'rgba(255, 255, 255, 0.08)',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #0e0e10;
+      color: #e3e3e3;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    /* Ambient Glow Background */
+    .ambient-glow {
+      background:
+        radial-gradient(600px circle at 50% 28%, rgba(66, 133, 244, 0.08), transparent 60%),
+        radial-gradient(480px circle at 65% 35%, rgba(168, 85, 247, 0.06), transparent 60%);
+    }
+
+    /* Gemini-inspired Gradient Heading */
+    .gemini-heading-gradient {
+      background: linear-gradient(105deg, #ffffff 0%, #c4d7ff 45%, #a8c7fa 70%, #d8b4fe 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Input Box Focus Glow & Transition */
+    .ai-input-shell {
+      background-color: #1e1f20;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow:
+        0 12px 36px -8px rgba(0, 0, 0, 0.55),
+        0 0 0 1px rgba(255, 255, 255, 0.02) inset;
+      transition:
+        border-color 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 0.2s ease,
+        transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .ai-input-shell:hover {
+      background-color: #212224;
+      border-color: rgba(255, 255, 255, 0.15);
+    }
+
+    .ai-input-shell:focus-within {
+      background-color: #222326;
+      border-color: rgba(138, 180, 248, 0.48);
+      box-shadow:
+        0 16px 44px -10px rgba(0, 0, 0, 0.68),
+        0 0 0 3px rgba(138, 180, 248, 0.12),
+        0 0 28px -4px rgba(138, 180, 248, 0.16);
+    }
+
+    /* Textarea styling */
+    #prompt-textarea {
+      resize: none;
+      max-height: 200px;
+      line-height: 1.55;
+    }
+    #prompt-textarea::placeholder {
+      color: #8e9196;
+    }
+
+    /* Popover Animation */
+    .popover-menu {
+      transform-origin: bottom left;
+      transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .popover-menu-right {
+      transform-origin: bottom right;
+      transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .popover-hidden {
+      opacity: 0;
+      transform: scale(0.95) translateY(6px);
+      pointer-events: none;
+    }
+    .popover-visible {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      pointer-events: auto;
+    }
+
+    /* Smooth Welcome & Chat Transitions */
+    .welcome-fade-out {
+      opacity: 0;
+      transform: translateY(-18px) scale(0.98);
+      pointer-events: none;
+    }
+
+    @keyframes messageEnter {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .message-animate {
+      animation: messageEnter 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Sparkle Pulse while generating */
+    @keyframes sparkleSpinPulse {
+      0%, 100% {
+        transform: scale(1) rotate(0deg);
+        opacity: 1;
+      }
+      50% {
+        transform: scale(1.16) rotate(180deg);
+        opacity: 0.78;
+      }
+    }
+    .sparkle-thinking {
+      animation: sparkleSpinPulse 2.2s ease-in-out infinite;
+    }
+
+    /* Microphone Recording Pulse */
+    @keyframes micPulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+      70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .mic-recording {
+      animation: micPulse 1.4s infinite;
+      background-color: rgba(239, 68, 68, 0.18) !important;
+      color: #f87171 !important;
+    }
+
+    /* Markdown Content Styling */
+    .markdown-body {
+      color: #e3e3e3;
+      font-size: 0.965rem;
+      line-height: 1.72;
+      word-break: break-word;
+    }
+    .markdown-body > *:first-child {
+      margin-top: 0 !important;
+    }
+    .markdown-body > *:last-child {
+      margin-bottom: 0 !important;
+    }
+    .markdown-body p {
+      margin-bottom: 0.9rem;
+    }
+    .markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4 {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 600;
+      color: #ffffff;
+      margin-top: 1.35rem;
+      margin-bottom: 0.6rem;
+      line-height: 1.3;
+    }
+    .markdown-body h1 { font-size: 1.45rem; }
+    .markdown-body h2 { font-size: 1.22rem; }
+    .markdown-body h3 { font-size: 1.06rem; }
+    .markdown-body ul {
+      list-style-type: disc;
+      padding-left: 1.4rem;
+      margin-bottom: 0.95rem;
+    }
+    .markdown-body ol {
+      list-style-type: decimal;
+      padding-left: 1.4rem;
+      margin-bottom: 0.95rem;
+    }
+    .markdown-body li {
+      margin-bottom: 0.35rem;
+    }
+    .markdown-body strong {
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .markdown-body a {
+      color: #8ab4f8;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .markdown-body blockquote {
+      border-left: 3px solid #8ab4f8;
+      padding-left: 1rem;
+      color: #b4b7bd;
+      margin: 0.9rem 0;
+      font-style: italic;
+    }
+    .markdown-body code:not(pre code) {
+      background-color: rgba(255, 255, 255, 0.08);
+      color: #c4d7ff;
+      padding: 0.16rem 0.42rem;
+      border-radius: 0.4rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85em;
+    }
+    .markdown-body pre {
+      background-color: #161719;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 0.9rem;
+      margin: 1rem 0;
+      overflow: hidden;
+    }
+    .markdown-body pre code {
+      display: block;
+      padding: 1rem 1.15rem;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.84rem;
+      line-height: 1.6;
+      color: #e5e7eb;
+    }
+    .markdown-body table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0;
+      font-size: 0.9rem;
+      overflow-x: auto;
+      display: block;
+    }
+    .markdown-body th, .markdown-body td {
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 0.55rem 0.85rem;
+      text-align: left;
+    }
+    .markdown-body th {
+      background-color: rgba(255, 255, 255, 0.05);
+      color: #ffffff;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#0e0e10] text-[#e3e3e3] ambient-glow selection:bg-blue-500/30 selection:text-white">
+
+  <!-- Hidden File Inputs -->
+  <input type="file" id="file-upload-input" class="hidden" multiple accept=".txt,.md,.js,.ts,.jsx,.tsx,.py,.html,.css,.json,.csv,.xml,.yaml,.yml,.sql,.sh,.java,.cpp,.c,.pdf" />
+  <input type="file" id="image-upload-input" class="hidden" multiple accept="image/png,image/jpeg,image/webp,image/gif" />
+
+  <!-- Top Minimal Header -->
+  <header class="fixed top-0 left-0 right-0 z-30 h-16 px-4 sm:px-6 flex items-center justify-between bg-[#0e0e10]/75 backdrop-blur-xl border-b border-white/[0.04]">
+    <div class="flex items-center gap-2.5">
+      <button id="brand-reset-btn" type="button" class="group flex items-center gap-2.5 py-1.5 px-2.5 rounded-xl hover:bg-white/[0.05] transition-colors focus:outline-none" title="Return to Welcome Screen">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-500 via-indigo-400 to-purple-400 p-[1px] shadow-md shadow-blue-500/15">
+          <div class="w-full h-full bg-[#131314] rounded-[11px] flex items-center justify-center">
+            <svg class="w-4 h-4 text-blue-300 group-hover:scale-110 transition-transform" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2C12.3 7.4 16.6 11.7 22 12C16.6 12.3 12.3 16.6 12 22C11.7 16.6 7.4 12.3 2 12C7.4 11.7 11.7 7.4 12 2Z" fill="url(#sparkleGrad)" />
+              <defs>
+                <linearGradient id="sparkleGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#60A5FA"/>
+                  <stop offset="0.5" stop-color="#A78BFA"/>
+                  <stop offset="1" stop-color="#F472B6"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+        </div>
+        <span class="font-display font-semibold text-lg tracking-tight text-white">AI</span>
+      </button>
+      <span class="hidden sm:inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-full bg-white/[0.05] text-zinc-400 border border-white/[0.06]">
+        Studio
+      </span>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button id="new-chat-btn" type="button" class="hidden items-center gap-2 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium bg-white/[0.06] hover:bg-white/[0.11] text-zinc-200 border border-white/[0.08] transition-all active:scale-95">
+        <i data-lucide="plus" class="w-4 h-4 text-blue-300"></i>
+        <span>New chat</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Toast / Status Notification Banner (Replaces alert()) -->
+  <div id="toast-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+    <div class="flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-[#242629] border border-white/10 shadow-2xl text-xs sm:text-sm text-zinc-100">
+      <i data-lucide="info" class="w-4 h-4 text-blue-400 shrink-0"></i>
+      <span id="toast-message">Notification</span>
+    </div>
+  </div>
+
+  <!-- Main Workspace Container -->
+  <main id="main-container" class="flex-1 flex flex-col w-full pt-16 relative">
+
+    <!-- Chat Conversation Stream (Hidden initially until first message) -->
+    <section id="chat-stream-wrapper" class="hidden flex-1 w-full overflow-y-auto px-4 sm:px-6 pt-6 pb-48 sm:pb-52 scroll-smooth">
+      <div id="chat-messages" class="max-w-3xl mx-auto flex flex-col gap-7">
+        <!-- Dynamic messages render here -->
+      </div>
+    </section>
+
+    <!-- Primary Interactive Stage (Switches smoothly from centered Welcome to bottom-docked Chat Input) -->
+    <div id="stage-wrapper" class="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 py-8 transition-all duration-500">
+      <div id="stage-inner" class="w-full max-w-3xl mx-auto flex flex-col items-center">
+
+        <!-- Welcome Hero Section -->
+        <div id="welcome-hero" class="w-full text-center mb-8 sm:mb-10 transition-all duration-300">
+          <!-- Subtle Brand Pill -->
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.08] mb-6 shadow-sm">
+            <span class="w-2 h-2 rounded-full bg-gradient-to-r from-blue-400 to-purple-400 animate-pulse"></span>
+            <span class="text-xs font-medium tracking-wide text-zinc-300">AI Intelligence</span>
+          </div>
+
+          <h1 class="font-display text-3xl sm:text-5xl md:text-[3.35rem] font-semibold tracking-tight leading-[1.14] gemini-heading-gradient mb-3.5">
+            Hello, how can I help you?
+          </h1>
+          <p class="text-base sm:text-lg text-zinc-400 font-normal max-w-lg mx-auto">
+            Ask anything. Explore everything.
+          </p>
+        </div>
+
+        <!-- ADVANCED MESSAGE INPUT BOX (Main Priority) -->
+        <div id="input-dock-container" class="w-full z-20 transition-all duration-300">
+          <div class="max-w-3xl mx-auto w-full">
+            <div id="ai-input-box" class="ai-input-shell rounded-[26px] sm:rounded-[28px] p-3 sm:p-4 relative">
+
+              <!-- Attachment & Active Tool Strip (Visible when files/images or tool selected) -->
+              <div id="context-bar" class="hidden flex-wrap items-center gap-2 mb-2.5 pb-2.5 border-b border-white/[0.06]">
+                <!-- Active Tool Pill injected dynamically -->
+                <div id="active-tool-slot" class="contents"></div>
+                <!-- Attachment Chips / Thumbnails injected dynamically -->
+                <div id="attachments-slot" class="contents"></div>
+              </div>
+
+              <!-- Auto-Growing Multiline Textarea -->
+              <div class="px-1.5 sm:px-2">
+                <textarea
+                  id="prompt-textarea"
+                  rows="1"
+                  placeholder="Ask AI anything..."
+                  aria-label="Ask AI anything"
+                  class="w-full bg-transparent text-[#f1f3f4] text-[15.5px] sm:text-base font-normal focus:outline-none overflow-y-auto"
+                ></textarea>
+              </div>
+
+              <!-- Input Bottom Controls Row -->
+              <div class="flex items-center justify-between gap-2 mt-2.5 pt-1">
+
+                <!-- LEFT SIDE: Plus (+), File/Image Popover, Tools Menu -->
+                <div class="flex items-center gap-1 sm:gap-1.5 relative">
+
+                  <!-- Plus (+) Attachment Button -->
+                  <div class="relative">
+                    <button
+                      id="plus-menu-btn"
+                      type="button"
+                      aria-label="Add attachments"
+                      title="Add files or images"
+                      class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] active:scale-95 transition-all focus:outline-none"
+                    >
+                      <i data-lucide="plus" class="w-5 h-5 transition-transform duration-200" id="plus-icon"></i>
+                    </button>
+
+                    <!-- Plus Attachment Popover Menu -->
+                    <div id="plus-popover" class="popover-menu popover-hidden absolute bottom-12 left-0 w-56 rounded-2xl bg-[#252629] border border-white/[0.1] shadow-2xl p-1.5 z-40">
+                      <button id="trigger-image-upload" type="button" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm text-zinc-200 hover:bg-white/[0.08] transition-colors">
+                        <div class="w-8 h-8 rounded-lg bg-blue-500/15 text-blue-400 flex items-center justify-center shrink-0">
+                          <i data-lucide="image" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                          <div class="font-medium text-[13.5px]">Upload image</div>
+                          <div class="text-[11px] text-zinc-400">PNG, JPG, WebP</div>
+                        </div>
+                      </button>
+
+                      <button id="trigger-file-upload" type="button" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm text-zinc-200 hover:bg-white/[0.08] transition-colors mt-0.5">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/15 text-purple-400 flex items-center justify-center shrink-0">
+                          <i data-lucide="file-text" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                          <div class="font-medium text-[13.5px]">Upload file</div>
+                          <div class="text-[11px] text-zinc-400">Code, TXT, JSON, CSV</div>
+                        </div>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Quick Image Button (Desktop & Tablet quick access) -->
+                  <button
+                    id="quick-image-btn"
+                    type="button"
+                    title="Upload image"
+                    class="hidden sm:flex w-9 h-9 rounded-full items-center justify-center text-zinc-400 hover:text-white hover:bg-white/[0.08] active:scale-95 transition-all"
+                  >
+                    <i data-lucide="image-plus" class="w-[18px] h-[18px]"></i>
+                  </button>
+
+                  <!-- Tools Menu Button -->
+                  <div class="relative">
+                    <button
+                      id="tools-menu-btn"
+                      type="button"
+                      aria-label="Tools menu"
+                      class="flex items-center gap-1.5 h-9 sm:h-10 px-3 rounded-full text-xs sm:text-[13.5px] font-medium text-zinc-300 hover:text-white hover:bg-white/[0.08] active:scale-95 transition-all focus:outline-none"
+                    >
+                      <i data-lucide="sliders-horizontal" class="w-4 h-4 text-zinc-400"></i>
+                      <span>Tools</span>
+                    </button>
+
+                    <!-- Tools Popover Menu -->
+                    <div id="tools-popover" class="popover-menu popover-hidden absolute bottom-12 left-0 w-64 rounded-2xl bg-[#252629] border border-white/[0.1] shadow-2xl p-1.5 z-40">
+                      <div class="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+                        Capabilities
+                      </div>
+                      <button type="button" data-tool="Deep Research" data-icon="compass" data-prompt-prefix="Conduct a comprehensive, structured deep-dive research analysis on: " class="tool-option-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm text-zinc-200 hover:bg-white/[0.08] transition-colors">
+                        <i data-lucide="compass" class="w-4 h-4 text-blue-400 shrink-0"></i>
+                        <div>
+                          <div class="font-medium text-[13px]">Deep Research</div>
+                          <div class="text-[11px] text-zinc-400">In-depth structured synthesis</div>
+                        </div>
+                      </button>
+
+                      <button type="button" data-tool="Canvas & Code" data-icon="code-2" data-prompt-prefix="Write clean, production-ready, well-commented code for: " class="tool-option-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm text-zinc-200 hover:bg-white/[0.08] transition-colors">
+                        <i data-lucide="code-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                        <div>
+                          <div class="font-medium text-[13px]">Canvas & Code</div>
+                          <div class="text-[11px] text-zinc-400">Full-stack & algorithm builder</div>
+                        </div>
+                      </button>
+
+                      <button type="button" data-tool="Creative Writer" data-icon="pen-tool" data-prompt-prefix="Craft an engaging, polished piece of writing about: " class="tool-option-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm text-zinc-200 hover:bg-white/[0.08] transition-colors">
+                        <i data-lucide="pen-tool" class="w-4 h-4 text-purple-400 shrink-0"></i>
+                        <div>
+                          <div class="font-medium text-[13px]">Creative Writer</div>
+                          <div class="text-[11px] text-zinc-400">Essays, copy & storytelling</div>
+                        </div>
+                      </button>
+
+                      <button type="button" data-tool="Web Search" data-icon="globe" data-search="true" class="tool-option-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm text-zinc-200 hover:bg-white/[0.08] transition-colors">
+                        <i data-lucide="globe" class="w-4 h-4 text-amber-400 shrink-0"></i>
+                        <div>
+                          <div class="font-medium text-[13px]">Web Grounding</div>
+                          <div class="text-[11px] text-zinc-400">Real-time web search context</div>
+                        </div>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- RIGHT SIDE: Model Selector, Microphone Voice Input, Send Button -->
+                <div class="flex items-center gap-1 sm:gap-1.5">
+
+                  <!-- Model Selector Dropdown -->
+                  <div class="relative">
+                    <button
+                      id="model-selector-btn"
+                      type="button"
+                      aria-label="Select AI model"
+                      class="flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-full text-xs sm:text-[13px] font-medium text-zinc-300 hover:text-white hover:bg-white/[0.08] transition-all focus:outline-none"
+                    >
+                      <span id="selected-model-label" class="truncate max-w-[92px] sm:max-w-none">AI Flash</span>
+                      <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
+                    </button>
+
+                    <!-- Model Selector Popover -->
+                    <div id="model-popover" class="popover-menu-right popover-hidden absolute bottom-12 right-0 w-64 rounded-2xl bg-[#252629] border border-white/[0.1] shadow-2xl p-1.5 z-40">
+                      <div class="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+                        Select Model
+                      </div>
+                      <button type="button" data-model-name="AI Flash" data-system="You are AI, a helpful, concise, and intelligent assistant." class="model-option-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left hover:bg-white/[0.08] transition-colors bg-white/[0.04]">
+                        <div>
+                          <div class="text-[13px] font-medium text-white flex items-center gap-1.5">
+                            AI Flash
+                            <span class="text-[10px] px-1.5 py-0.2 rounded bg-blue-500/20 text-blue-300">Fast</span>
+                          </div>
+                          <div class="text-[11px] text-zinc-400">Everyday speed & versatility</div>
+                        </div>
+                        <i data-lucide="check" class="w-4 h-4 text-blue-400 model-check"></i>
+                      </button>
+
+                      <button type="button" data-model-name="AI Pro" data-system="You are AI Pro, an expert analytical assistant. Provide thorough, nuanced, deeply structured, and comprehensive explanations." class="model-option-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left hover:bg-white/[0.08] transition-colors mt-0.5">
+                        <div>
+                          <div class="text-[13px] font-medium text-white">AI Pro</div>
+                          <div class="text-[11px] text-zinc-400">Complex reasoning & coding</div>
+                        </div>
+                        <i data-lucide="check" class="w-4 h-4 text-blue-400 model-check hidden"></i>
+                      </button>
+
+                      <button type="button" data-model-name="AI Concise" data-system="You are AI Concise. Answer directly, clearly, and succinctly with bullet points and zero fluff." class="model-option-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left hover:bg-white/[0.08] transition-colors mt-0.5">
+                        <div>
+                          <div class="text-[13px] font-medium text-white">AI Concise</div>
+                          <div class="text-[11px] text-zinc-400">Brief, high-signal answers</div>
+                        </div>
+                        <i data-lucide="check" class="w-4 h-4 text-blue-400 model-check hidden"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Microphone / Voice Input Button -->
+                  <button
+                    id="mic-btn"
+                    type="button"
+                    aria-label="Voice input"
+                    title="Use microphone"
+                    class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] active:scale-95 transition-all focus:outline-none"
+                  >
+                    <i data-lucide="mic" id="mic-icon" class="w-[18px] h-[18px]"></i>
+                  </button>
+
+                  <!-- Send / Submit Button -->
+                  <button
+                    id="send-btn"
+                    type="button"
+                    disabled
+                    aria-label="Send message"
+                    title="Send message"
+                    class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center bg-white/[0.08] text-zinc-500 cursor-not-allowed transition-all duration-200 focus:outline-none"
+                  >
+                    <i data-lucide="arrow-up" id="send-icon" class="w-5 h-5"></i>
+                  </button>
+                </div>
+
+              </div>
+            </div>
+
+            <!-- Subtle Footer Disclaimer (Visible when docked in chat mode) -->
+            <p id="dock-disclaimer" class="hidden text-center text-[11px] text-zinc-500 mt-2.5">
+              AI can make mistakes. Verify important information.
+            </p>
+          </div>
+        </div>
+
+        <!-- SUGGESTED PROMPTS (Below the input box on welcome screen) -->
+        <div id="suggested-prompts" class="w-full mt-7 sm:mt-8 transition-all duration-300">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+
+            <button
+              type="button"
+              data-prompt="Help me write something compelling — a modern product launch announcement email that feels crisp, human, and memorable."
+              class="suggestion-card group text-left p-4 rounded-2xl bg-[#18191b]/90 hover:bg-[#222326] border border-white/[0.07] hover:border-white/[0.15] transition-all duration-200 flex flex-col justify-between gap-3 active:scale-[0.99]"
+            >
+              <div class="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-400/15 flex items-center justify-center text-blue-400 group-hover:scale-105 transition-transform">
+                <i data-lucide="pen-line" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div class="text-[13.5px] font-medium text-zinc-100 group-hover:text-white">Help me write something</div>
+                <div class="text-xs text-zinc-500 mt-0.5 line-clamp-1">Draft emails, essays, or stories</div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              data-prompt="Create a website blueprint and responsive HTML/Tailwind CSS landing page code for an architectural design studio."
+              class="suggestion-card group text-left p-4 rounded-2xl bg-[#18191b]/90 hover:bg-[#222326] border border-white/[0.07] hover:border-white/[0.15] transition-all duration-200 flex flex-col justify-between gap-3 active:scale-[0.99]"
+            >
+              <div class="w-9 h-9 rounded-xl bg-purple-500/10 border border-purple-400/15 flex items-center justify-center text-purple-400 group-hover:scale-105 transition-transform">
+                <i data-lucide="layout-template" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div class="text-[13.5px] font-medium text-zinc-100 group-hover:text-white">Create a website</div>
+                <div class="text-xs text-zinc-500 mt-0.5 line-clamp-1">Design & build modern web UI</div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              data-prompt="Explain a difficult topic clearly: How does quantum entanglement work, using an intuitive real-world analogy?"
+              class="suggestion-card group text-left p-4 rounded-2xl bg-[#18191b]/90 hover:bg-[#222326] border border-white/[0.07] hover:border-white/[0.15] transition-all duration-200 flex flex-col justify-between gap-3 active:scale-[0.99]"
+            >
+              <div class="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-400/15 flex items-center justify-center text-amber-400 group-hover:scale-105 transition-transform">
+                <i data-lucide="lightbulb" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div class="text-[13.5px] font-medium text-zinc-100 group-hover:text-white">Explain a difficult topic</div>
+                <div class="text-xs text-zinc-500 mt-0.5 line-clamp-1">Break down complex concepts</div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              data-prompt="Help me write code: Build a clean, reusable debounced search hook in JavaScript with edge-case handling."
+              class="suggestion-card group text-left p-4 rounded-2xl bg-[#18191b]/90 hover:bg-[#222326] border border-white/[0.07] hover:border-white/[0.15] transition-all duration-200 flex flex-col justify-between gap-3 active:scale-[0.99]"
+            >
+              <div class="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-400/15 flex items-center justify-center text-emerald-400 group-hover:scale-105 transition-transform">
+                <i data-lucide="terminal" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div class="text-[13.5px] font-medium text-zinc-100 group-hover:text-white">Help me write code</div>
+                <div class="text-xs text-zinc-500 mt-0.5 line-clamp-1">Debug, optimize, or architect</div>
+              </div>
+            </button>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    /**
+     * AI Chat Application — End-to-End Frontend & Gemini API Integration
+     */
+    (function () {
+      // --- State Management ---
+      const state = {
+        hasStartedChat: false,
+        isGenerating: false,
+        selectedModel: 'AI Flash',
+        systemInstruction: 'You are AI, a helpful, concise, and intelligent assistant.',
+        activeTool: null, // { name, icon, promptPrefix, useSearch }
+        attachments: [],  // Array of { id, name, type: 'image'|'file', mimeType, dataUrl, base64, textContent }
+        conversationHistory: [], // Gemini API contents history
+        isRecording: false,
+        recognition: null,
+        abortController: null,
+      };
+
+      // --- DOM Elements ---
+      const textarea = document.getElementById('prompt-textarea');
+      const sendBtn = document.getElementById('send-btn');
+      const sendIcon = document.getElementById('send-icon');
+      const micBtn = document.getElementById('mic-btn');
+      const micIcon = document.getElementById('mic-icon');
+
+      const plusMenuBtn = document.getElementById('plus-menu-btn');
+      const plusIcon = document.getElementById('plus-icon');
+      const plusPopover = document.getElementById('plus-popover');
+      const triggerImageUpload = document.getElementById('trigger-image-upload');
+      const triggerFileUpload = document.getElementById('trigger-file-upload');
+      const quickImageBtn = document.getElementById('quick-image-btn');
+      const fileUploadInput = document.getElementById('file-upload-input');
+      const imageUploadInput = document.getElementById('image-upload-input');
+
+      const toolsMenuBtn = document.getElementById('tools-menu-btn');
+      const toolsPopover = document.getElementById('tools-popover');
+
+      const modelSelectorBtn = document.getElementById('model-selector-btn');
+      const modelPopover = document.getElementById('model-popover');
+      const selectedModelLabel = document.getElementById('selected-model-label');
+
+      const contextBar = document.getElementById('context-bar');
+      const activeToolSlot = document.getElementById('active-tool-slot');
+      const attachmentsSlot = document.getElementById('attachments-slot');
+
+      const welcomeHero = document.getElementById('welcome-hero');
+      const suggestedPrompts = document.getElementById('suggested-prompts');
+      const stageWrapper = document.getElementById('stage-wrapper');
+      const inputDockContainer = document.getElementById('input-dock-container');
+      const dockDisclaimer = document.getElementById('dock-disclaimer');
+
+      const chatStreamWrapper = document.getElementById('chat-stream-wrapper');
+      const chatMessages = document.getElementById('chat-messages');
+      const newChatBtn = document.getElementById('new-chat-btn');
+      const brandResetBtn = document.getElementById('brand-reset-btn');
+
+      const toastBanner = document.getElementById('toast-banner');
+      const toastMessage = document.getElementById('toast-message');
+
+      // Initialize Lucide icons
+      lucide.createIcons();
+
+      // Configure Marked.js safely
+      if (window.marked) {
+        marked.setOptions({
+          breaks: true,
+          gfm: true,
+        });
+      }
+
+      // --- Toast Helper (Never uses alert()) ---
+      let toastTimeout = null;
+      function showToast(msg) {
+        toastMessage.textContent = msg;
+        toastBanner.classList.remove('opacity-0', '-translate-y-2');
+        toastBanner.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toastBanner.classList.add('opacity-0', '-translate-y-2');
+          toastBanner.classList.remove('opacity-100', 'translate-y-0');
+        }, 3200);
+      }
+
+      // --- Auto-Growing Textarea & Send Button State ---
+      function autoResizeTextarea() {
+        textarea.style.height = 'auto';
+        const nextHeight = Math.min(textarea.scrollHeight, 200);
+        textarea.style.height = `${Math.max(nextHeight, 26)}px`;
+        updateSendButtonState();
+      }
+
+      function updateSendButtonState() {
+        const hasContent = textarea.value.trim().length > 0 || state.attachments.length > 0;
+
+        if (state.isGenerating) {
+          sendBtn.disabled = false;
+          sendBtn.className = 'w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center bg-white text-[#0e0e10] hover:bg-zinc-200 cursor-pointer transition-all duration-200 shadow-md';
+          sendBtn.title = 'Stop generating';
+          sendIcon.setAttribute('data-lucide', 'square');
+          sendIcon.classList.add('w-3.5', 'h-3.5', 'fill-current');
+          sendIcon.classList.remove('w-5', 'h-5');
+          lucide.createIcons({ root: sendBtn });
+          return;
+        }
+
+        sendIcon.setAttribute('data-lucide', 'arrow-up');
+        sendIcon.classList.remove('w-3.5', 'h-3.5', 'fill-current');
+        sendIcon.classList.add('w-5', 'h-5');
+        lucide.createIcons({ root: sendBtn });
+
+        if (hasContent) {
+          sendBtn.disabled = false;
+          sendBtn.title = 'Send message';
+          sendBtn.className = 'w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center bg-gradient-to-tr from-blue-400 to-indigo-300 text-[#0b0d12] hover:brightness-110 active:scale-95 cursor-pointer transition-all duration-200 shadow-lg shadow-blue-500/20';
+        } else {
+          sendBtn.disabled = true;
+          sendBtn.title = 'Enter a message to send';
+          sendBtn.className = 'w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center bg-white/[0.08] text-zinc-500 cursor-not-allowed transition-all duration-200';
+        }
+      }
+
+      textarea.addEventListener('input', autoResizeTextarea);
+
+      // Enter sends, Shift + Enter creates newline
+      textarea.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          if (!state.isGenerating && (textarea.value.trim().length > 0 || state.attachments.length > 0)) {
+            handleSubmitMessage();
+          }
+        }
+      });
+
+      // --- Popover Management ---
+      function closeAllPopovers() {
+        [plusPopover, toolsPopover, modelPopover].forEach((el) => {
+          el.classList.add('popover-hidden');
+          el.classList.remove('popover-visible');
+        });
+        plusIcon.classList.remove('rotate-45');
+      }
+
+      function togglePopover(targetPopover, isPlus = false) {
+        const isCurrentlyHidden = targetPopover.classList.contains('popover-hidden');
+        closeAllPopovers();
+        if (isCurrentlyHidden) {
+          targetPopover.classList.remove('popover-hidden');
+          targetPopover.classList.add('popover-visible');
+          if (isPlus) {
+            plusIcon.classList.add('rotate-45');
+          }
+        }
+      }
+
+      plusMenuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        togglePopover(plusPopover, true);
+      });
+
+      toolsMenuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        togglePopover(toolsPopover);
+      });
+
+      modelSelectorBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        togglePopover(modelPopover);
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.popover-menu') && !e.target.closest('.popover-menu-right')) {
+          closeAllPopovers();
+        }
+      });
+
+      // --- Tools Selection ---
+      document.querySelectorAll('.tool-option-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const toolName = btn.dataset.tool;
+          const icon = btn.dataset.icon;
+          const promptPrefix = btn.dataset.promptPrefix || '';
+          const useSearch = btn.dataset.search === 'true';
+
+          state.activeTool = { name: toolName, icon, promptPrefix, useSearch };
+          renderContextBar();
+          closeAllPopovers();
+          textarea.focus();
+        });
+      });
+
+      function clearActiveTool() {
+        state.activeTool = null;
+        renderContextBar();
+      }
+
+      // --- Model Selection ---
+      document.querySelectorAll('.model-option-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const modelName = btn.dataset.modelName;
+          const sysPrompt = btn.dataset.system;
+
+          state.selectedModel = modelName;
+          state.systemInstruction = sysPrompt;
+          selectedModelLabel.textContent = modelName;
+
+          document.querySelectorAll('.model-option-btn').forEach((item) => {
+            item.classList.remove('bg-white/[0.04]');
+            item.querySelector('.model-check').classList.add('hidden');
+          });
+          btn.classList.add('bg-white/[0.04]');
+          btn.querySelector('.model-check').classList.remove('hidden');
+
+          closeAllPopovers();
+          showToast(`Switched to ${modelName}`);
+        });
+      });
+
+      // --- File & Image Attachments ---
+      triggerImageUpload.addEventListener('click', () => {
+        closeAllPopovers();
+        imageUploadInput.click();
+      });
+
+      quickImageBtn.addEventListener('click', () => {
+        imageUploadInput.click();
+      });
+
+      triggerFileUpload.addEventListener('click', () => {
+        closeAllPopovers();
+        fileUploadInput.click();
+      });
+
+      imageUploadInput.addEventListener('change', (e) => {
+        handleSelectedFiles(Array.from(e.target.files || []), 'image');
+        e.target.value = '';
+      });
+
+      fileUploadInput.addEventListener('change', (e) => {
+        handleSelectedFiles(Array.from(e.target.files || []), 'file');
+        e.target.value = '';
+      });
+
+      function handleSelectedFiles(files, kind) {
+        if (!files.length) return;
+
+        files.forEach((file) => {
+          if (state.attachments.length >= 5) {
+            showToast('Maximum 5 attachments allowed per message.');
+            return;
+          }
+
+          const id = `att_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+          const isImage = file.type.startsWith('image/') || kind === 'image';
+
+          if (isImage) {
+            const reader = new FileReader();
+            reader.onload = () => {
+              const dataUrl = reader.result;
+              const base64 = dataUrl.split(',')[1];
+              state.attachments.push({
+                id,
+                name: file.name,
+                type: 'image',
+                mimeType: file.type || 'image/png',
+                dataUrl,
+                base64,
+              });
+              renderContextBar();
+              updateSendButtonState();
+            };
+            reader.readAsDataURL(file);
+          } else {
+            const reader = new FileReader();
+            reader.onload = () => {
+              const textContent = String(reader.result || '').slice(0, 24000);
+              state.attachments.push({
+                id,
+                name: file.name,
+                type: 'file',
+                mimeType: file.type || 'text/plain',
+                textContent,
+              });
+              renderContextBar();
+              updateSendButtonState();
+            };
+            reader.readAsText(file);
+          }
+        });
+      }
+
+      function removeAttachment(id) {
+        state.attachments = state.attachments.filter((a) => a.id !== id);
+        renderContextBar();
+        updateSendButtonState();
+      }
+
+      function renderContextBar() {
+        const hasTool = Boolean(state.activeTool);
+        const hasAttachments = state.attachments.length > 0;
+
+        if (!hasTool && !hasAttachments) {
+          contextBar.classList.add('hidden');
+          contextBar.classList.remove('flex');
+          activeToolSlot.innerHTML = '';
+          attachmentsSlot.innerHTML = '';
+          return;
+        }
+
+        contextBar.classList.remove('hidden');
+        contextBar.classList.add('flex');
+
+        // Render Active Tool Chip
+        if (hasTool) {
+          activeToolSlot.innerHTML = `
+            <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-500/15 border border-blue-400/25 text-blue-300 text-xs font-medium">
+              <i data-lucide="${state.activeTool.icon}" class="w-3.5 h-3.5"></i>
+              <span>${escapeHtml(state.activeTool.name)}</span>
+              <button type="button" id="remove-tool-btn" class="ml-1 hover:text-white rounded-full p-0.5" title="Remove tool">
+                <i data-lucide="x" class="w-3 h-3"></i>
+              </button>
+            </div>
+          `;
+          document.getElementById('remove-tool-btn').addEventListener('click', clearActiveTool);
+        } else {
+          activeToolSlot.innerHTML = '';
+        }
+
+        // Render Attachment Previews
+        attachmentsSlot.innerHTML = state.attachments
+          .map((att) => {
+            if (att.type === 'image') {
+              return `
+                <div class="relative group inline-flex items-center gap-2 pr-2.5 pl-1.5 py-1 rounded-xl bg-white/[0.06] border border-white/[0.1]">
+                  <img src="${att.dataUrl}" alt="${escapeHtml(att.name)}" class="w-8 h-8 rounded-lg object-cover" />
+                  <span class="text-xs text-zinc-200 max-w-[110px] truncate">${escapeHtml(att.name)}</span>
+                  <button type="button" data-remove-att="${att.id}" class="text-zinc-400 hover:text-white p-0.5 rounded-full" title="Remove">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              `;
+            }
+            return `
+              <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.06] border border-white/[0.1]">
+                <i data-lucide="file-code" class="w-3.5 h-3.5 text-purple-300 shrink-0"></i>
+                <span class="text-xs text-zinc-200 max-w-[130px] truncate">${escapeHtml(att.name)}</span>
+                <button type="button" data-remove-att="${att.id}" class="text-zinc-400 hover:text-white p-0.5 rounded-full" title="Remove">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            `;
+          })
+          .join('');
+
+        attachmentsSlot.querySelectorAll('[data-remove-att]').forEach((btn) => {
+          btn.addEventListener('click', () => removeAttachment(btn.dataset.removeAtt));
+        });
+
+        lucide.createIcons({ root: contextBar });
+      }
+
+      // --- Voice Input (Web Speech API) ---
+      function setupSpeechRecognition() {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) return null;
+
+        const recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = true;
+        recognition.lang = 'en-US';
+
+        let initialText = '';
+
+        recognition.onstart = () => {
+          state.isRecording = true;
+          initialText = textarea.value;
+          micBtn.classList.add('mic-recording');
+          showToast('Listening... Speak now');
+        };
+
+        recognition.onresult = (event) => {
+          let transcript = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            transcript += event.results[i][0].transcript;
+          }
+          const spacer = initialText && !initialText.endsWith(' ') ? ' ' : '';
+          textarea.value = initialText + spacer + transcript;
+          autoResizeTextarea();
+        };
+
+        recognition.onerror = (event) => {
+          state.isRecording = false;
+          micBtn.classList.remove('mic-recording');
+          if (event.error !== 'aborted') {
+            showToast('Voice capture unavailable or permission denied.');
+          }
+        };
+
+        recognition.onend = () => {
+          state.isRecording = false;
+          micBtn.classList.remove('mic-recording');
+          textarea.focus();
+        };
+
+        return recognition;
+      }
+
+      micBtn.addEventListener('click', () => {
+        if (!state.recognition) {
+          state.recognition = setupSpeechRecognition();
+        }
+        if (!state.recognition) {
+          showToast('Voice input is not supported in this browser.');
+          return;
+        }
+        if (state.isRecording) {
+          state.recognition.stop();
+        } else {
+          try {
+            state.recognition.start();
+          } catch (_) {
+            showToast('Microphone is already active.');
+          }
+        }
+      });
+
+      // --- Suggested Prompt Cards ---
+      document.querySelectorAll('.suggestion-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          const promptText = card.dataset.prompt;
+          textarea.value = promptText;
+          autoResizeTextarea();
+          handleSubmitMessage();
+        });
+      });
+
+      // --- Transition from Welcome Screen to Active Chat Layout ---
+      function transitionToChatLayout() {
+        if (state.hasStartedChat) return;
+        state.hasStartedChat = true;
+
+        // Animate welcome elements out
+        welcomeHero.classList.add('welcome-fade-out');
+        suggestedPrompts.classList.add('welcome-fade-out');
+
+        setTimeout(() => {
+          welcomeHero.classList.add('hidden');
+          suggestedPrompts.classList.add('hidden');
+
+          // Show conversation stream & New Chat button
+          chatStreamWrapper.classList.remove('hidden');
+          newChatBtn.classList.remove('hidden');
+          newChatBtn.classList.add('inline-flex');
+
+          // Dock the input box smoothly to the bottom of the screen
+          stageWrapper.classList.remove('flex-1', 'justify-center', 'py-8');
+          stageWrapper.classList.add(
+            'fixed',
+            'bottom-0',
+            'left-0',
+            'right-0',
+            'pt-6',
+            'pb-3',
+            'sm:pb-5',
+            'bg-gradient-to-t',
+            'from-[#0e0e10]',
+            'via-[#0e0e10]/95',
+            'to-transparent',
+            'z-20'
+          );
+          dockDisclaimer.classList.remove('hidden');
+        }, 220);
+      }
+
+      // Reset back to Welcome Screen
+      function resetConversation() {
+        if (state.abortController) {
+          state.abortController.abort();
+          state.abortController = null;
+        }
+        state.isGenerating = false;
+        state.hasStartedChat = false;
+        state.conversationHistory = [];
+        state.attachments = [];
+        state.activeTool = null;
+
+        chatMessages.innerHTML = '';
+        chatStreamWrapper.classList.add('hidden');
+        newChatBtn.classList.add('hidden');
+        newChatBtn.classList.remove('inline-flex');
+
+        stageWrapper.classList.remove(
+          'fixed',
+          'bottom-0',
+          'left-0',
+          'right-0',
+          'pt-6',
+          'pb-3',
+          'sm:pb-5',
+          'bg-gradient-to-t',
+          'from-[#0e0e10]',
+          'via-[#0e0e10]/95',
+          'to-transparent',
+          'z-20'
+        );
+        stageWrapper.classList.add('flex-1', 'justify-center', 'py-8');
+        dockDisclaimer.classList.add('hidden');
+
+        welcomeHero.classList.remove('hidden', 'welcome-fade-out');
+        suggestedPrompts.classList.remove('hidden', 'welcome-fade-out');
+
+        textarea.value = '';
+        renderContextBar();
+        autoResizeTextarea();
+        textarea.focus();
+      }
+
+      newChatBtn.addEventListener('click', resetConversation);
+      brandResetBtn.addEventListener('click', resetConversation);
+
+      // --- Scroll Helper ---
+      function scrollToBottom() {
+        requestAnimationFrame(() => {
+          chatStreamWrapper.scrollTo({
+            top: chatStreamWrapper.scrollHeight,
+            behavior: 'smooth',
+          });
+        });
+      }
+
+      // --- Render User & AI Messages ---
+      function appendUserMessage(text, attachments, tool) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'flex flex-col items-end gap-2 message-animate';
+
+        let attachmentsHtml = '';
+        if (attachments && attachments.length > 0) {
+          const items = attachments
+            .map((att) => {
+              if (att.type === 'image') {
+                return `<img src="${att.dataUrl}" alt="${escapeHtml(att.name)}" class="max-h-48 rounded-2xl border border-white/10 object-cover" />`;
+              }
+              return `
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.07] border border-white/10 text-xs text-zinc-200">
+                  <i data-lucide="file-text" class="w-3.5 h-3.5 text-purple-300"></i>
+                  <span>${escapeHtml(att.name)}</span>
+                </div>
+              `;
+            })
+            .join('');
+          attachmentsHtml = `<div class="flex flex-wrap justify-end gap-2 max-w-[85%]">${items}</div>`;
+        }
+
+        const toolBadgeHtml = tool
+          ? `<div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-300 text-[11px] font-medium mb-1">
+               <i data-lucide="${tool.icon}" class="w-3 h-3"></i>
+               <span>${escapeHtml(tool.name)}</span>
+             </div>`
+          : '';
+
+        wrapper.innerHTML = `
+          ${attachmentsHtml}
+          <div class="max-w-[88%] sm:max-w-[78%] rounded-3xl rounded-tr-lg px-4 sm:px-5 py-3 sm:py-3.5 bg-[#25272b] border border-white/[0.07] text-[#f1f3f4] shadow-sm">
+            ${toolBadgeHtml}
+            <div class="text-[15px] sm:text-[15.5px] leading-relaxed whitespace-pre-wrap break-words">${escapeHtml(text)}</div>
+          </div>
+        `;
+
+        chatMessages.appendChild(wrapper);
+        lucide.createIcons({ root: wrapper });
+        scrollToBottom();
+      }
+
+      function createAiMessagePlaceholder() {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'flex items-start gap-3 sm:gap-4 message-animate';
+
+        wrapper.innerHTML = `
+          <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-500/20 via-indigo-500/20 to-purple-500/20 border border-blue-400/25 flex items-center justify-center shrink-0 mt-0.5">
+            <svg class="w-4 h-4 sparkle-thinking ai-avatar-sparkle" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2C12.3 7.4 16.6 11.7 22 12C16.6 12.3 12.3 16.6 12 22C11.7 16.6 7.4 12.3 2 12C7.4 11.7 11.7 7.4 12 2Z" fill="#8AB4F8" />
+            </svg>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 mb-1.5">
+              <span class="text-xs font-semibold tracking-wide text-zinc-300">AI</span>
+              <span class="text-[11px] text-zinc-500">${escapeHtml(state.selectedModel)}</span>
+            </div>
+            <div class="ai-response-body markdown-body">
+              <div class="flex items-center gap-2 text-zinc-400 text-sm py-1">
+                <span class="inline-block w-2 h-2 rounded-full bg-blue-400 animate-bounce" style="animation-delay: 0ms"></span>
+                <span class="inline-block w-2 h-2 rounded-full bg-indigo-400 animate-bounce" style="animation-delay: 150ms"></span>
+                <span class="inline-block w-2 h-2 rounded-full bg-purple-400 animate-bounce" style="animation-delay: 300ms"></span>
+                <span class="text-xs text-zinc-500 ml-1">Thinking...</span>
+              </div>
+            </div>
+            <div class="ai-actions hidden items-center gap-1 mt-3 pt-1">
+              <button type="button" class="copy-response-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span>Copy</span>
+              </button>
+            </div>
+          </div>
+        `;
+
+        chatMessages.appendChild(wrapper);
+        lucide.createIcons({ root: wrapper });
+        scrollToBottom();
+        return wrapper;
+      }
+
+      function populateAiMessage(wrapper, markdownText, groundingSources = []) {
+        const sparkle = wrapper.querySelector('.ai-avatar-sparkle');
+        if (sparkle) sparkle.classList.remove('sparkle-thinking');
+
+        const bodyEl = wrapper.querySelector('.ai-response-body');
+        const actionsEl = wrapper.querySelector('.ai-actions');
+
+        // Render Markdown
+        bodyEl.innerHTML = window.marked ? marked.parse(markdownText) : `<p>${escapeHtml(markdownText)}</p>`;
+
+        // Enhance code blocks with copy button
+        bodyEl.querySelectorAll('pre').forEach((preBlock) => {
+          const codeEl = preBlock.querySelector('code');
+          const rawCode = codeEl ? codeEl.innerText : preBlock.innerText;
+
+          const header = document.createElement('div');
+          header.className = 'flex items-center justify-between px-3.5 py-2 bg-white/[0.04] border-b border-white/[0.06] text-xs text-zinc-400';
+          header.innerHTML = `
+            <span class="font-mono text-[11px]">code</span>
+            <button type="button" class="code-copy-btn inline-flex items-center gap-1 text-zinc-300 hover:text-white transition-colors">
+              <i data-lucide="copy" class="w-3 h-3"></i>
+              <span>Copy code</span>
+            </button>
+          `;
+          preBlock.insertBefore(header, preBlock.firstChild);
+
+          header.querySelector('.code-copy-btn').addEventListener('click', function () {
+            copyTextToClipboard(rawCode);
+            this.innerHTML = `<i data-lucide="check" class="w-3 h-3 text-emerald-400"></i><span class="text-emerald-400">Copied</span>`;
+            lucide.createIcons({ root: this });
+            setTimeout(() => {
+              this.innerHTML = `<i data-lucide="copy" class="w-3 h-3"></i><span>Copy code</span>`;
+              lucide.createIcons({ root: this });
+            }, 1800);
+          });
+        });
+
+        // Append Search Grounding Sources if available
+        if (groundingSources.length > 0) {
+          const sourcesDiv = document.createElement('div');
+          sourcesDiv.className = 'mt-3 pt-2.5 border-t border-white/[0.06] flex flex-wrap gap-2';
+          sourcesDiv.innerHTML = groundingSources
+            .slice(0, 4)
+            .map(
+              (src) => `
+              <a href="${escapeHtml(src.uri)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.05] hover:bg-white/[0.1] text-xs text-blue-300 no-underline border border-white/[0.07]">
+                <i data-lucide="external-link" class="w-3 h-3"></i>
+                <span class="truncate max-w-[180px]">${escapeHtml(src.title)}</span>
+              </a>
+            `
+            )
+            .join('');
+          bodyEl.appendChild(sourcesDiv);
+        }
+
+        // Enable Copy Response button
+        actionsEl.classList.remove('hidden');
+        actionsEl.classList.add('flex');
+        const copyBtn = actionsEl.querySelector('.copy-response-btn');
+        copyBtn.addEventListener('click', () => {
+          copyTextToClipboard(markdownText);
+          copyBtn.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i><span class="text-emerald-400">Copied</span>`;
+          lucide.createIcons({ root: copyBtn });
+          setTimeout(() => {
+            copyBtn.innerHTML = `<i data-lucide="copy" class="w-3.5 h-3.5"></i><span>Copy</span>`;
+            lucide.createIcons({ root: copyBtn });
+          }, 1800);
+        });
+
+        lucide.createIcons({ root: wrapper });
+        scrollToBottom();
+      }
+
+      // --- Clipboard Helper (Compatible with sandboxed iframes) ---
+      function copyTextToClipboard(text) {
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.select();
+        try {
+          document.execCommand('copy');
+        } catch (_) {}
+        document.body.removeChild(temp);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      // --- Gemini API Call with Exponential Backoff ---
+      async function callGeminiBackend(userParts, useSearch, signal) {
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+        const contentsPayload = [
+          ...state.conversationHistory,
+          { role: 'user', parts: userParts },
+        ];
+
+        const payload = {
+          contents: contentsPayload,
+          systemInstruction: {
+            parts: [{ text: state.systemInstruction }],
+          },
+        };
+
+        if (useSearch) {
+          payload.tools = [{ google_search: {} }];
+        }
+
+        const delays = [1000, 2000, 4000];
+        let lastError = null;
+
+        for (let attempt = 0; attempt <= delays.length; attempt++) {
+          try {
+            const response = await fetch(apiUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+              signal,
+            });
+
+            if (!response.ok) {
+              throw new Error(`API status ${response.status}`);
+            }
+
+            const result = await response.json();
+            const candidate = result.candidates?.[0];
+            const replyText = candidate?.content?.parts?.[0]?.text;
+
+            if (!replyText) {
+              throw new Error('Empty response received from model.');
+            }
+
+            // Extract search grounding attributions if present
+            let sources = [];
+            const groundingMetadata = candidate.groundingMetadata;
+            if (groundingMetadata && groundingMetadata.groundingAttributions) {
+              sources = groundingMetadata.groundingAttributions
+                .map((attr) => ({
+                  uri: attr.web?.uri,
+                  title: attr.web?.title,
+                }))
+                .filter((s) => s.uri && s.title);
+            }
+
+            // Save turn in conversation history
+            state.conversationHistory.push({ role: 'user', parts: userParts });
+            state.conversationHistory.push({ role: 'model', parts: [{ text: replyText }] });
+
+            return { text: replyText, sources };
+          } catch (err) {
+            if (err.name === 'AbortError') throw err;
+            lastError = err;
+            if (attempt < delays.length) {
+              await new Promise((resolve) => setTimeout(resolve, delays[attempt]));
+            }
+          }
+        }
+
+        throw lastError || new Error('Failed to reach AI backend.');
+      }
+
+      // --- Submit Message Workflow ---
+      async function handleSubmitMessage() {
+        // If currently generating, clicking the button aborts the request
+        if (state.isGenerating) {
+          if (state.abortController) {
+            state.abortController.abort();
+            state.abortController = null;
+          }
+          state.isGenerating = false;
+          updateSendButtonState();
+          return;
+        }
+
+        const rawText = textarea.value.trim();
+        const currentAttachments = [...state.attachments];
+        const currentTool = state.activeTool ? { ...state.activeTool } : null;
+
+        if (!rawText && currentAttachments.length === 0) return;
+
+        // 1. Transition UI from Welcome Screen to Chat Layout
+        transitionToChatLayout();
+
+        // 2. Display user message bubble immediately
+        const displayMessage = rawText || (currentAttachments.length ? 'Analyze the attached content.' : '');
+        appendUserMessage(displayMessage, currentAttachments, currentTool);
+
+        // 3. Clear input box, attachments, and reset height
+        textarea.value = '';
+        state.attachments = [];
+        state.activeTool = null;
+        renderContextBar();
+        autoResizeTextarea();
+
+        // 4. Construct multimodal parts for Gemini API
+        const apiParts = [];
+        let promptText = displayMessage;
+
+        if (currentTool && currentTool.promptPrefix) {
+          promptText = `${currentTool.promptPrefix}${promptText}`;
+        }
+
+        // Attach text files directly into prompt context
+        const fileAttachments = currentAttachments.filter((a) => a.type === 'file');
+        if (fileAttachments.length > 0) {
+          const filesContext = fileAttachments
+            .map((f) => `\n--- Attached File: ${f.name} ---\n${f.textContent}\n--- End of ${f.name} ---`)
+            .join('\n');
+          promptText += `\n${filesContext}`;
+        }
+
+        apiParts.push({ text: promptText });
+
+        // Attach images as inlineData
+        const imageAttachments = currentAttachments.filter((a) => a.type === 'image');
+        imageAttachments.forEach((img) => {
+          apiParts.push({
+            inlineData: {
+              mimeType: img.mimeType,
+              data: img.base64,
+            },
+          });
+        });
+
+        // 5. Enter generating state & show AI thinking placeholder
+        state.isGenerating = true;
+        state.abortController = new AbortController();
+        updateSendButtonState();
+
+        const aiPlaceholder = createAiMessagePlaceholder();
+
+        try {
+          const { text, sources } = await callGeminiBackend(
+            apiParts,
+            Boolean(currentTool?.useSearch),
+            state.abortController.signal
+          );
+          populateAiMessage(aiPlaceholder, text, sources);
+        } catch (error) {
+          if (error.name === 'AbortError') {
+            populateAiMessage(aiPlaceholder, '*Generation stopped.*');
+          } else {
+            populateAiMessage(
+              aiPlaceholder,
+              'Sorry, I encountered a connection issue while processing your request. Please try sending your message again.'
+            );
+          }
+        } finally {
+          state.isGenerating = false;
+          state.abortController = null;
+          updateSendButtonState();
+          textarea.focus();
+        }
+      }
+
+      sendBtn.addEventListener('click', handleSubmitMessage);
+
+      // Focus input on load for immediate typing
+      window.addEventListener('load', () => {
+        textarea.focus();
+      });
+    })();
+  </script>
+</body>
+</html>
